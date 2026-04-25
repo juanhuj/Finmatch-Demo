@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fintmach POS</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    :root{--bg:#f6f8fb;--card:#fff;--primary:#0b5fff;--text:#101828;--muted:#667085;--line:#eaecf0;--green:#12b76a;--red:#f04438;--yellow:#f79009;--soft-blue:#eaf1ff;--soft-green:#eafbf2;--soft-red:#fef3f2}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-weight:400;letter-spacing:-.01em;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+    .app{max-width:430px;margin:auto;min-height:100vh;padding:24px 20px 96px}
+    .brand{color:var(--primary);font-weight:600;letter-spacing:-.02em}
+    .top{display:flex;justify-content:space-between;align-items:center}
+    .small{color:var(--muted);font-size:13px;font-weight:400}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:0 8px 24px #1018280a}
+    .metric b{font-size:22px;font-weight:600;letter-spacing:-.03em}
+    .full{grid-column:1/-1}
+    .actions{display:flex;gap:12px}
+    .btn{border:0;border-radius:16px;padding:14px 16px;font-weight:600;cursor:pointer;font-family:inherit;letter-spacing:-.01em}
+    .primary{background:var(--primary);color:white}
+    .ghost{background:white;border:1px solid var(--line);color:var(--text)}
+    .danger{background:var(--red);color:white}
+    .list{display:flex;flex-direction:column;gap:10px}
+    .row{display:flex;justify-content:space-between;gap:12px;align-items:center;background:white;border:1px solid var(--line);border-radius:18px;padding:14px;font-weight:400}
+    .row b{font-weight:600}
+    .tabs{position:fixed;left:50%;bottom:0;transform:translateX(-50%);max-width:430px;width:100%;height:76px;background:white;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr)}
+    .tab{border:0;background:white;color:var(--muted);font-weight:500;font-family:inherit;letter-spacing:-.01em}
+    .tab.active{color:var(--primary);font-weight:600}
+    section{display:none}
+    section.active{display:block}
+    .field{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+    .field label{font-size:13px;color:var(--muted);font-weight:500}
+    .field input,.field select{border:1px solid var(--line);border-radius:16px;padding:14px;font-size:15px;font-weight:400;font-family:inherit;background:white;color:var(--text);letter-spacing:-.01em}
+    .pill{border:1px solid var(--line);background:white;border-radius:999px;padding:8px 12px;font-weight:500;font-family:inherit;color:var(--text)}
+    .notice{padding:12px;border-radius:16px;background:var(--soft-blue);color:#123b7a;margin:12px 0;font-weight:400}
+    .green{color:var(--green)}
+    .red{color:var(--red)}
+    .yellow{color:var(--yellow)}
+    h1{margin:12px 0 4px;font-size:32px;line-height:1.08;font-weight:700;letter-spacing:-.04em}
+    h2{margin-top:28px;font-size:22px;line-height:1.15;font-weight:600;letter-spacing:-.035em}
+    .empty{color:var(--muted);text-align:center;padding:20px;font-weight:400}
+    .chart{height:160px;display:flex;align-items:end;gap:12px}
+    .bar{width:28px;border-radius:8px 8px 0 0;background:var(--primary)}
+  
+/* Barra inferior corregida: iconos controlados por texto y color activo */
+.tabs{position:fixed;left:50%;bottom:0;transform:translateX(-50%);max-width:430px;width:100%;height:76px;background:white;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:20}
+.tab{border:0;background:white;color:var(--muted);font-weight:600;font-family:inherit;letter-spacing:-.01em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:12px;cursor:pointer;padding:0}
+.tab .icon{font-size:22px;line-height:1;display:block;color:currentColor}
+.tab.active{color:var(--primary);font-weight:700}
+.tab svg{display:none!important;width:0!important;height:0!important}
+</style>
+</head>
+<body>
+  <main class="app">
+    <div class="top"><div class="brand">Fintmach</div><button class="pill" onclick="loadAll()">Actualizar</button></div>
+    <section id="home" class="active"><h1>Resumen de hoy</h1><p class="small">Datos calculados desde ventas y productos.</p><div class="grid"><div class="card metric"><span class="small">Ingresos</span><br><b id="mIncome">$ 0</b></div><div class="card metric"><span class="small">Egresos</span><br><b id="mExpenses">$ 0</b></div><div class="card metric full"><span class="small">Ganancia estimada</span><br><b id="mProfit">$ 0</b></div></div><h2>Acciones rápidas</h2><div class="actions"><button class="btn primary" onclick="go('sale')">Nueva venta</button><button class="btn ghost" onclick="go('expense')">Registrar gasto</button></div><h2>Ventas recientes</h2><div id="homeSales" class="list"></div></section>
+    <section id="sale"><h1>Nueva venta</h1><p class="small">Este formulario llama a <b>POST /api/sales</b>.</p><div class="field"><label>Producto</label><select id="saleProduct"></select></div><div class="field"><label>Cantidad</label><input id="saleQty" type="number" min="1" value="1"></div><div class="field"><label>Efectivo recibido opcional</label><input id="cashReceived" type="number" placeholder="Ej: 20000"></div><div class="notice" id="salePreview">Selecciona un producto</div><button class="btn primary" style="width:100%" onclick="createSale()">Guardar venta</button><h2>Historial</h2><div id="salesList" class="list"></div></section>
+    <section id="expense"><h1>Registrar egreso</h1><p class="small">Tu backend aún no tiene endpoint de egresos; por ahora se guarda localmente en el navegador.</p><div class="field"><label>Categoría</label><select id="expenseCategory"><option>Insumos</option><option>Arriendo</option><option>Servicios</option><option>Transporte</option><option>Nómina</option><option>Otros</option></select></div><div class="field"><label>Valor</label><input id="expenseValue" type="number" placeholder="Ej: 48000"></div><div class="field"><label>Nota</label><input id="expenseNote" placeholder="Compra de harina"></div><button class="btn danger" style="width:100%" onclick="createExpense()">Guardar egreso</button><h2>Egresos</h2><div id="expensesList" class="list"></div></section>
+    <section id="inventory"><h1>Inventario</h1><p class="small">Conectado a <b>GET /api/products</b> y <b>POST /api/products</b>.</p><div class="field"><label>Nombre</label><input id="pName" placeholder="Café molido"></div><div class="field"><label>Precio</label><input id="pPrice" type="number" placeholder="14000"></div><div class="field"><label>Stock</label><input id="pStock" type="number" placeholder="12"></div><div class="field"><label>Categoría</label><input id="pCategory" placeholder="Bebidas"></div><button class="btn primary" style="width:100%" onclick="createProduct()">Agregar producto</button><h2>Productos</h2><div id="productsList" class="list"></div></section>
+    <section id="stats"><h1>Estadísticas</h1><p class="small">Calculadas en frontend con ventas y egresos disponibles.</p><div class="grid"><div class="card metric"><span class="small">Ventas</span><br><b id="sCount">0</b></div><div class="card metric"><span class="small">Ticket prom.</span><br><b id="sAvg">$ 0</b></div></div><div class="card" style="margin-top:16px"><b>Ingresos últimos registros</b><div id="chart" class="chart"></div></div><div class="card" style="margin-top:16px"><span class="small">Producto más vendido</span><br><b id="topProduct">-</b></div></section>
+  </main>
+  <nav class="tabs">
+  <button class="tab active" onclick="go('home')">
+    <span class="icon">⌂</span>
+    <span>Inicio</span>
+  </button>
+  <button class="tab" onclick="go('sale')">
+    <span class="icon">＋</span>
+    <span>Ventas</span>
+  </button>
+  <button class="tab" onclick="go('inventory')">
+    <span class="icon">▦</span>
+    <span>Inventario</span>
+  </button>
+  <button class="tab" onclick="go('stats')">
+    <span class="icon">◷</span>
+    <span>Estadísticas</span>
+  </button>
+</nav>
+<script>
+const API='http://127.0.0.1:8000';
+let products=[], sales=[], expenses=JSON.parse(localStorage.getItem('expenses')||'[]');
+const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(n||0));
+function go(id){document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));const target=id==='home'?'inicio':id==='sale'?'ventas':id==='inventory'?'inventario':'estadísticas';[...document.querySelectorAll('.tab')].find(b=>b.textContent.trim().toLowerCase().includes(target))?.classList.add('active')}
+async function api(path,opts={}){const r=await fetch(API+path,{headers:{'Content-Type':'application/json'},...opts});if(!r.ok){let e=await r.text();throw new Error(e)}return r.status===204?null:r.json()}
+async function loadAll(){try{products=await api('/api/products');sales=await api('/api/sales');render()}catch(e){alert('No pude conectar con el backend. Revisa que uvicorn esté corriendo en http://127.0.0.1:8000\n\n'+e.message)}}
+function render(){renderProducts();renderSales();renderExpenses();renderStats();}
+function renderProducts(){saleProduct.innerHTML=products.map(p=>`<option value="${p.id}">${p.name} — ${money(p.price)} — stock ${p.stock}</option>`).join('');productsList.innerHTML=products.length?products.map(p=>`<div class="row"><div><b>${p.name}</b><br><span class="small">${p.category||'Sin categoría'} · stock ${p.stock}</span></div><b>${money(p.price)}</b></div>`).join(''):'<div class="empty">Sin productos</div>';updatePreview()}
+function renderSales(){const html=sales.length?sales.map(s=>`<div class="row"><div><b>${(s.items||[]).map(i=>i.product_name+' x'+i.qty).join(', ')}</b><br><span class="small">${s.created_at?new Date(s.created_at).toLocaleString('es-CO'):''}</span></div><b class="green">${money(s.subtotal)}</b></div>`).join(''):'<div class="empty">Sin ventas</div>';salesList.innerHTML=html;homeSales.innerHTML=html}
+function renderExpenses(){expensesList.innerHTML=expenses.length?expenses.map(e=>`<div class="row"><div><b>${e.category}</b><br><span class="small">${e.note||''}</span></div><b class="red">-${money(e.value)}</b></div>`).join(''):'<div class="empty">Sin egresos</div>'}
+function renderStats(){const income=sales.reduce((a,s)=>a+Number(s.subtotal||0),0), exp=expenses.reduce((a,e)=>a+Number(e.value||0),0);mIncome.textContent=money(income);mExpenses.textContent=money(exp);mProfit.textContent=money(income-exp);sCount.textContent=sales.length;sAvg.textContent=money(sales.length?income/sales.length:0);const counts={};sales.flatMap(s=>s.items||[]).forEach(i=>counts[i.product_name]=(counts[i.product_name]||0)+Number(i.qty||0));topProduct.textContent=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.join(' · ')||'-';const vals=sales.slice(0,7).map(s=>Number(s.subtotal||0));const max=Math.max(...vals,1);chart.innerHTML=vals.map(v=>`<div class="bar" title="${money(v)}" style="height:${30+(v/max)*110}px"></div>`).join('')}
+function updatePreview(){const p=products.find(x=>String(x.id)===saleProduct.value), q=Number(saleQty.value||1);salePreview.textContent=p?`Total: ${money(p.price*q)} · stock disponible: ${p.stock}`:'Selecciona un producto'}
+saleProduct.onchange=updatePreview;saleQty.oninput=updatePreview;
+async function createSale(){const p=products.find(x=>String(x.id)===saleProduct.value);if(!p)return alert('Crea primero un producto');const qty=Number(saleQty.value||1);const body={items:[{product_id:p.id,product_name:p.name,price:Number(p.price),qty}],cash_received:cashReceived.value?Number(cashReceived.value):null};try{await api('/api/sales',{method:'POST',body:JSON.stringify(body)});cashReceived.value='';await loadAll();go('home')}catch(e){alert('Error guardando venta: '+e.message)}}
+async function createProduct(){const body={name:pName.value,price:Number(pPrice.value),stock:Number(pStock.value),category:pCategory.value};try{await api('/api/products',{method:'POST',body:JSON.stringify(body)});pName.value=pPrice.value=pStock.value=pCategory.value='';await loadAll()}catch(e){alert('Error creando producto: '+e.message)}}
+function createExpense(){const value=Number(expenseValue.value);if(!value)return alert('Pon un valor');expenses.unshift({category:expenseCategory.value,value,note:expenseNote.value,created_at:new Date().toISOString()});localStorage.setItem('expenses',JSON.stringify(expenses));expenseValue.value=expenseNote.value='';render();go('home')}
+loadAll();
+</script>
+</body>
+</html>
